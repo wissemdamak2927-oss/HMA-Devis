@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Créateur de Devis – Simple</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #4f46e5;
+      --accent: #10b981;
+      --danger: #ef4444;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI,
+      Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: var(--bg); color: var(--text);
+    }
+    header {
+      position: sticky; top: 0; z-index: 10; backdrop-filter: blur(6px);
+      background: rgba(246,247,251,0.7); border-bottom: 1px solid var(--border);
+    }
+    .container { max-width: 1200px; margin: 0 auto; padding: 16px; }
+    h1 { font-size: 22px; margin: 10px 0; }
+    .grid { display: grid; grid-template-columns: 420px 1fr; gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 6px 24px rgba(0,0,0,0.04); }
+    .card .section { padding: 14px 16px; border-bottom: 1px solid var(--border); }
+    .card .section:last-child { border-bottom: 0; }
+    .row { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+    .row-3 { display: grid; gap: 10px; grid-template-columns: 1fr 1fr 1fr; }
+    label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 6px; }
+    input, textarea, select {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+      outline: none; background: #fff; font-size: 14px; color: var(--text);
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,0.12); }
+    textarea { resize: vertical; min-height: 72px; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border); background: #fff; cursor: pointer; font-weight: 600; }
+    .btn.primary { background: var(--primary); color: #fff; border-color: transparent; }
+    .btn.ghost { background: transparent; }
+    .btn.danger { background: var(--danger); color: #fff; border-color: transparent; }
+    .btn:active { transform: translateY(1px); }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* Preview (devis) */
+    .preview-wrap { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+    .devis { width: 100%; max-width: 900px; margin: 0 auto; background: #fff; color: #111827; }
+    .devis-inner { padding: 28px; }
+    .flex { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+    .logo { width: 110px; height: 110px; border: 1px dashed var(--border); border-radius: 12px; display: grid; place-items: center; color: var(--muted); overflow: hidden; }
+    .logo img { width: 100%; height: 100%; object-fit: contain; }
+
+    table { width: 100%; border-collapse: collapse; }
+    thead th { text-align: left; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    tbody td { padding: 10px 0; border-bottom: 1px solid #f2f3f5; font-size: 14px; }
+    tfoot td { padding-top: 8px; font-size: 14px; }
+    .text-right { text-align: right; }
+    .muted { color: var(--muted); }
+
+    .totals { margin-top: 8px; margin-left: auto; width: 340px; }
+    .totals .line { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed var(--border); }
+    .totals .line:last-child { border-bottom: none; font-weight: 700; }
+
+    /* Print styles */
+    @media print {
+      body { background: #fff; }
+      header, .grid > .card:first-child { display: none !important; }
+      .preview-wrap { border: none; box-shadow: none; }
+      .devis { max-width: 100%; }
+      .devis-inner { padding: 28mm; }
+      @page { size: A4; margin: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container" style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+      <h1>Créateur de Devis (Web)</h1>
+      <div class="toolbar">
+        <button class="btn" id="addRowBtn">+ Ajouter une ligne</button>
+        <button class="btn ghost" id="clearBtn">Effacer tout</button>
+        <button class="btn primary" id="printBtn">Enregistrer en PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="grid">
+      <!-- Formulaire -->
+      <div class="card">
+        <div class="section">
+          <div class="row">
+            <div>
+              <label>Nom de la société</label>
+              <input id="societe" placeholder="Ma Société" value="Ma Société" />
+            </div>
+            <div>
+              <label>Devis N°</label>
+              <input id="numero" placeholder="2025-001" />
+            </div>
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <div>
+              <label>Email</label>
+              <input id="email" placeholder="contact@exemple.com" />
+            </div>
+            <div>
+              <label>Téléphone</label>
+              <input id="tel" placeholder="+216 00 000 000" />
+            </div>
+          </div>
+          <div style="margin-top:10px;">
+            <label>Adresse société</label>
+            <textarea id="adresseSociete" placeholder="Adresse, ville, pays"></textarea>
+          </div>
+          <div style="margin-top:10px;">
+            <label>Logo (optionnel)</label>
+            <input type="file" id="logoInput" accept="image/*" />
+          </div>
+        </div>
+        <div class="section">
+          <div class="row">
+            <div>
+              <label>Client</label>
+              <input id="client" placeholder="Nom du client" />
+            </div>
+            <div>
+              <label>Date</label>
+              <input id="date" type="date" />
+            </div>
+          </div>
+          <div style="margin-top:10px;">
+            <label>Adresse client</label>
+            <textarea id="adresseClient" placeholder="Adresse, ville, pays"></textarea>
+          </div>
+        </div>
+        <div class="section">
+          <div class="row-3">
+            <div>
+              <label>TVA (%)</label>
+              <input id="tva" type="number" step="0.01" value="19" />
+            </div>
+            <div>
+              <label>Devise</label>
+              <select id="devise">
+                <option value="TND">TND</option>
+                <option value="EUR">EUR</option>
+                <option value="USD">USD</option>
+              </select>
+            </div>
+            <div>
+              <label>Conditions</label>
+              <input id="conditions" placeholder="Valable 7 jours, paiement à la livraison" value="Devis valable 7 jours" />
+            </div>
+          </div>
+        </div>
+        <div class="section">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong>Lignes du devis</strong>
+            <button class="btn" id="addRowBtn2">+ Ajouter une ligne</button>
+          </div>
+          <div id="rows"></div>
+        </div>
+      </div>
+
+      <!-- Aperçu / Devis -->
+      <div class="preview-wrap">
+        <div class="devis">
+          <div class="devis-inner" id="devis">
+            <div class="flex">
+              <div>
+                <h2 style="margin:0 0 6px 0; font-size:26px;">DEVIS</h2>
+                <div class="muted" id="devisMeta">Devis N° — Date</div>
+              </div>
+              <div class="logo" id="logoBox">Logo
+                <!-- image injected here -->
+              </div>
+            </div>
+
+            <div style="margin-top:16px; display:flex; gap:24px;">
+              <div style="flex:1;">
+                <div class="muted" style="font-size:12px;">Société</div>
+                <div id="societeBlock"></div>
+              </div>
+              <div style="flex:1;">
+                <div class="muted" style="font-size:12px;">Client</div>
+                <div id="clientBlock"></div>
+              </div>
+            </div>
+
+            <div style="margin-top:18px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Description</th>
+                    <th class="text-right">Qté</th>
+                    <th class="text-right">PU</th>
+                    <th class="text-right">Total HT</th>
+                  </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+              </table>
+
+              <div class="totals">
+                <div class="line"><span>Total HT</span><span id="totalHT">0.00</span></div>
+                <div class="line"><span>TVA (<span id="tvaLabel">19</span>%)</span><span id="totalTVA">0.00</span></div>
+                <div class="line"><span>Total TTC</span><span id="totalTTC">0.00</span></div>
+              </div>
+            </div>
+
+            <div style="margin-top:18px;">
+              <div class="muted" style="font-size:12px;">Conditions</div>
+              <div id="conditionsBlock">Devis valable 7 jours</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <template id="rowTemplate">
+    <div class="row" style="align-items:center; margin-bottom:8px;">
+      <input class="desc" placeholder="Description" />
+      <div class="row-3">
+        <input class="qty" type="number" step="1" min="1" value="1" />
+        <input class="pu" type="number" step="0.01" value="0" />
+        <div style="display:flex; gap:8px;">
+          <button class="btn danger remove">Supprimer</button>
+          <button class="btn ghost duplicate">Dupliquer</button>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <script>
+    const el = (id) => document.getElementById(id);
+    const rowsWrap = el('rows');
+    const rowTpl = el('rowTemplate');
+
+    function fmt(n, currency) {
+      const v = isFinite(n) ? Number(n) : 0;
+      return new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v) + (currency ? ' ' + currency : '');
+    }
+
+    function addRow(initial={}) {
+      const node = rowTpl.content.firstElementChild.cloneNode(true);
+      const desc = node.querySelector('.desc');
+      const qty = node.querySelector('.qty');
+      const pu = node.querySelector('.pu');
+      const btnRemove = node.querySelector('.remove');
+      const btnDup = node.querySelector('.duplicate');
+
+      desc.value = initial.desc || '';
+      qty.value = initial.qty || 1;
+      pu.value = initial.pu || 0;
+
+      const onChange = () => render();
+      ['input','change'].forEach(ev => {
+        desc.addEventListener(ev, onChange);
+        qty.addEventListener(ev, onChange);
+        pu.addEventListener(ev, onChange);
+      });
+
+      btnRemove.addEventListener('click', () => { node.remove(); render(); });
+      btnDup.addEventListener('click', () => { addRow({ desc: desc.value, qty: qty.value, pu: pu.value }); });
+
+      rowsWrap.appendChild(node);
+      render();
+    }
+
+    function getRows() {
+      return Array.from(rowsWrap.querySelectorAll('.row')).map(r => {
+        const d = r.querySelector('.desc').value.trim();
+        const q = parseFloat(r.querySelector('.qty').value) || 0;
+        const p = parseFloat(r.querySelector('.pu').value) || 0;
+        return { d, q, p, total: q * p };
+      }).filter(x => x.q > 0 && (x.p >= 0) && (x.d.length > 0 || x.total > 0));
+    }
+
+    function render() {
+      // meta
+      const numero = el('numero').value.trim() || '—';
+      const date = el('date').value || new Date().toISOString().slice(0,10);
+      el('devisMeta').textContent = `Devis N° ${numero} — ${date}`;
+
+      // societe
+      const soc = el('societe').value.trim();
+      const email = el('email').value.trim();
+      const tel = el('tel').value.trim();
+      const addrS = el('adresseSociete').value.trim();
+      el('societeBlock').innerHTML = `
+        <div style="font-weight:700">${soc || ''}</div>
+        <div class="muted">${addrS || ''}</div>
+        <div class="muted">${email || ''}</div>
+        <div class="muted">${tel || ''}</div>
+      `;
+
+      // client
+      const client = el('client').value.trim();
+      const addrC = el('adresseClient').value.trim();
+      el('clientBlock').innerHTML = `
+        <div style="font-weight:700">${client || ''}</div>
+        <div class="muted">${addrC || ''}</div>
+      `;
+
+      // lignes
+      const tbody = el('tableBody');
+      tbody.innerHTML = '';
+      const devise = el('devise').value;
+      const tvaPct = parseFloat(el('tva').value) || 0;
+      el('tvaLabel').textContent = tvaPct.toFixed(2);
+
+      const rows = getRows();
+      let totalHT = 0;
+      rows.forEach(r => {
+        totalHT += r.total;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${r.d || ''}</td>
+          <td class="text-right">${fmt(r.q)}</td>
+          <td class="text-right">${fmt(r.p, devise)}</td>
+          <td class="text-right">${fmt(r.total, devise)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const totalTVA = totalHT * (tvaPct / 100);
+      const totalTTC = totalHT + totalTVA;
+
+      el('totalHT').textContent = fmt(totalHT, devise);
+      el('totalTVA').textContent = fmt(totalTVA, devise);
+      el('totalTTC').textContent = fmt(totalTTC, devise);
+
+      // conditions
+      el('conditionsBlock').textContent = el('conditions').value.trim();
+    }
+
+    // Logo upload
+    el('logoInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      const box = document.getElementById('logoBox');
+      if (!file) { box.innerHTML = 'Logo'; return; }
+      const img = new Image();
+      img.onload = () => { box.innerHTML = ''; box.appendChild(img); };
+      const reader = new FileReader();
+      reader.onload = () => { img.src = reader.result; };
+      reader.readAsDataURL(file);
+    });
+
+    // Buttons
+    document.getElementById('addRowBtn').addEventListener('click', () => addRow());
+    document.getElementById('addRowBtn2').addEventListener('click', () => addRow());
+    document.getElementById('printBtn').addEventListener('click', () => window.print());
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      rowsWrap.innerHTML = ''; render();
+    });
+
+    // Live render on inputs
+    ['societe','numero','email','tel','adresseSociete','client','adresseClient','date','tva','devise','conditions']
+      .forEach(id => el(id).addEventListener('input', render));
+
+    // Defaults
+    el('date').value = new Date().toISOString().slice(0,10);
+    addRow({ desc: 'Service / Produit', qty: 1, pu: 100 });
+    render();
+  </script>
+</body>
+</html>
+
